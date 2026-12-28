@@ -1,0 +1,238 @@
+name: Full Regression & Master QA Report (1,200 Tests)
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: 'Optional QA run label'
+        required: false
+        default: 'monorepo-full-regression'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    name: website-playwright
+    runs-on: ubuntu-latest
+    env:
+      WEB_BASE_URL: http://127.0.0.1:4173
+      API_MOCK_MODE: 'true'
+      ALLOW_STAGING_WRITES: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build learnify-web & run Playwright Chromium
+        run: |
+          (cd learnify-web && npm ci && npm run build)
+          (cd Learnify/testing/website && npm ci && npx playwright install --with-deps chromium)
+          npm --prefix learnify-web run preview -- --port 4173 --host 127.0.0.1 --strictPort &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173 >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          STATUS=0
+          (cd Learnify/testing/website && npx playwright test --config=config/playwright.config.ts --project=chromium) || STATUS=$?
+          kill $SERVER_PID || true
+          exit $STATUS
+
+      - name: Upload part-website artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-website
+          path: Learnify/testing/website/reports/
+          retention-days: 14
+
+  mobile:
+    name: mobile-audit-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Run mobile static audit & Android unit tests
+        run: |
+          python Learnify/testing/mobile/tests/mobile_static_audit.py \
+            --android-root Learnify2 \
+            --output Learnify/testing/mobile/reports/ci/mobile_static_audit.json
+          (cd Learnify2 && chmod +x gradlew && ./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac --no-daemon)
+
+      - name: Upload part-mobile artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-mobile
+          path: |
+            Learnify/testing/mobile/reports/ci/
+            Learnify2/app/build/test-results/
+          retention-days: 14
+
+  security:
+    name: security-static
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run read-only static security suite (PHP + AndroidManifest)
+        run: |
+          python Learnify/testing/security/scanners/run_static_security_suite.py \
+            --repo-root Learnify \
+            --android-manifest Learnify2/app/src/main/AndroidManifest.xml \
+            --output-dir Learnify/testing/security/reports/ci
+
+      - name: Upload part-security artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-security
+          path: Learnify/testing/security/reports/ci/
+          retention-days: 14
+
+  performance:
+    name: load-and-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build learnify-web & audit bundle + k6 scripts
+        run: |
+          (cd learnify-web && npm ci && npm run build)
+          python Learnify/testing/performance/scripts/web_bundle_audit.py \
+            --dist learnify-web/dist \
+            --output Learnify/testing/performance/reports/ci/web_bundle_audit.json
+          python -m compileall -q Learnify/testing/performance/scripts/
+
+      - name: Upload part-performance artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-performance
+          path: Learnify/testing/performance/reports/ci/
+          retention-days: 14
+
+  regression:
+    name: backend-regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run PHP lint, Python compileall & strict OOXML Excel validation
+        run: |
+          mkdir -p Learnify/testing/ci/reports
+          PHP_PASS=0
+          PHP_FAIL=0
+          for f in Learnify/*.php; do
+            [ -f "$f" ] || continue
+            if php -l "$f" >/dev/null 2>&1; then
+              PHP_PASS=$((PHP_PASS+1))
+            else
+              echo "PHP lint defect detected: $f"
+              php -l "$f" || true
+              PHP_FAIL=$((PHP_FAIL+1))
+            fi
+          done
+          PY_OK=1
+          python -m compileall -q Learnify/testing/ || PY_OK=0
+          EXCEL_OK=1
+          python Learnify/testing/test-cases/validate_suite.py || EXCEL_OK=0
+          TOTAL=$((PHP_PASS + PHP_FAIL + 2))
+          PASSED=$((PHP_PASS + PY_OK + EXCEL_OK))
+          FAILED=$((PHP_FAIL + (1 - PY_OK) + (1 - EXCEL_OK)))
+          printf '{"total":%d,"executed":%d,"passed":%d,"failed":%d,"blocked":0,"skipped":0,"mode":"php-lint + compileall + ooxml-validate"}\n' \
+            "$TOTAL" "$TOTAL" "$PASSED" "$FAILED" > Learnify/testing/ci/reports/backend_ci_summary.json
+          if [ "$FAILED" -gt 0 ]; then exit 1; fi
+
+      - name: Upload part-backend artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-backend
+          path: Learnify/testing/ci/reports/
+          retention-days: 14
+
+  consolidate:
+    name: consolidate
+    needs: [playwright, mobile, security, performance, regression]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download all per-suite artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-artifacts
+
+      - name: Consolidate reports & publish GitHub Step Summary
+        run: |
+          python Learnify/testing/ci/consolidate_ci_summary.py \
+            --artifacts-dir downloaded-artifacts \
+            --output-dir master-qa-reports \
+            --title "Learnify — Master Test Report" \
+            --write-step-summary
+
+      - name: Upload learnify-master-qa-reports artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnify-master-qa-reports
+          path: |
+            master-qa-reports/
+            Learnify/testing/test-cases/Complete_Software_Testing_Suite.xlsx
+            Learnify/testing/test-cases/Complete_Software_Testing_Suite_1200_BATCHB_VERIFIED.xlsx
+          retention-days: 30

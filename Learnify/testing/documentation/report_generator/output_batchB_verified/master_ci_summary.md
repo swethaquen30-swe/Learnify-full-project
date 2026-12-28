@@ -1,4 +1,4 @@
-## Learnify — Master Test Report (Batch B Verified Checkpoint)
+## Learnify — Master Test Report
 
 | Metric | Value |
 | --- | ---: |

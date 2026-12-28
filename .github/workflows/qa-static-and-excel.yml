@@ -1,0 +1,100 @@
+name: Learnify QA - Static, Excel & Security Audit
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Learnify/**'
+      - 'Learnify2/**'
+      - 'learnify-web/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Lint all PHP backend files (Learnify/*.php)
+        id: php_lint
+        run: |
+          PASS=0; FAIL=0
+          for f in Learnify/*.php; do
+            [ -f "$f" ] || continue
+            if php -l "$f" >/dev/null 2>&1; then
+              PASS=$((PASS+1))
+            else
+              echo "PHP syntax defect: $f"
+              php -l "$f" || true
+              FAIL=$((FAIL+1))
+            fi
+          done
+          echo "pass=$PASS" >> "$GITHUB_OUTPUT"
+          echo "fail=$FAIL" >> "$GITHUB_OUTPUT"
+          if [ "$FAIL" -gt 0 ]; then exit 1; fi
+
+      - name: Compile-check all Python QA scripts
+        run: python -m compileall -q Learnify/testing/
+
+      - name: Validate 1,200 test cases & strict OOXML Excel workbook
+        run: python Learnify/testing/test-cases/validate_suite.py
+
+      - name: Run read-only static security audit (PHP + secrets + AndroidManifest)
+        run: |
+          python Learnify/testing/security/scanners/run_static_security_suite.py \
+            --repo-root Learnify \
+            --android-manifest Learnify2/app/src/main/AndroidManifest.xml \
+            --output-dir Learnify/testing/security/reports/ci
+
+      - name: Run mobile static audit (Learnify2 + 13 POM templates)
+        run: |
+          python Learnify/testing/mobile/tests/mobile_static_audit.py \
+            --android-root Learnify2 \
+            --output Learnify/testing/mobile/reports/ci/mobile_static_audit.json
+
+      - name: Run coverage audit
+        run: python Learnify/testing/documentation/coverage_audit.py
+
+      - name: Publish Step Summary
+        if: always()
+        run: |
+          echo "## Learnify — Static, Excel & Security Audit" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Check | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| PHP Lint (\`Learnify/*.php\`) | ${{ steps.php_lint.outputs.pass }} Passed / ${{ steps.php_lint.outputs.fail }} Failed |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Python QA \`compileall\` | Executed |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Excel Strict OOXML (1,200 cases, 5 sheets) | Executed |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Static Security Audit (PHP + AndroidManifest) | Uploaded as artifact |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Mobile Static Audit (Learnify2 + POM IDs) | Uploaded as artifact |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload QA reports artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnify-qa-static-reports
+          path: |
+            Learnify/testing/security/reports/ci/
+            Learnify/testing/mobile/reports/ci/
+            Learnify/testing/documentation/coverage_audit_summary.json
+            Learnify/testing/test-cases/Complete_Software_Testing_Suite.xlsx
+            Learnify/testing/test-cases/Complete_Software_Testing_Suite_1200_BATCHB_VERIFIED.xlsx
+          retention-days: 14

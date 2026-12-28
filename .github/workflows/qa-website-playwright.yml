@@ -1,0 +1,71 @@
+name: Learnify QA - Website Playwright (Safe Mock Mode)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'learnify-web/**'
+      - 'Learnify/testing/website/**'
+      - '.github/workflows/qa-website-playwright.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  playwright-web:
+    runs-on: ubuntu-latest
+    env:
+      WEB_BASE_URL: http://127.0.0.1:4173
+      API_MOCK_MODE: 'true'
+      ALLOW_STAGING_WRITES: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build learnify-web production bundle
+        run: |
+          cd learnify-web
+          npm ci
+          npm run build
+
+      - name: Install Playwright Chromium dependencies
+        run: |
+          cd Learnify/testing/website
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright Chromium suite (298 specs covering 300 WEB-IDs)
+        run: |
+          npm --prefix learnify-web run preview -- --port 4173 --host 127.0.0.1 --strictPort &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173 >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          STATUS=0
+          (cd Learnify/testing/website && npx playwright test --config=config/playwright.config.ts --project=chromium) || STATUS=$?
+          kill $SERVER_PID || true
+          exit $STATUS
+
+      - name: Publish Step Summary
+        if: always()
+        run: |
+          echo "## Learnify — Website Playwright Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Mode: Chromium Safe Mock Mode (\`API_MOCK_MODE=true\`, no DB writes)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Coverage: 298 Playwright specs covering 300 WEB-IDs (\`WEB-294/295\` Firefox/WebKit skipped unless installed)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Playwright reports & failure screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnify-playwright-reports
+          path: |
+            Learnify/testing/website/reports/
+            Learnify/testing/website/test-results/
+          retention-days: 14

@@ -1,0 +1,102 @@
+name: Learnify QA - Performance Bundle Audit & k6 (Manual Staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run safe bundle audit only, or guarded k6 against LEARNIFY_STAGING_BASE_URL'
+        required: true
+        default: 'bundle-only'
+        type: choice
+        options:
+          - bundle-only
+          - k6-staging
+      scenario:
+        description: 'k6 scenario file under Learnify/testing/performance/scenarios/'
+        required: false
+        default: 'baseline_api.js'
+        type: choice
+        options:
+          - baseline_api.js
+          - admin_dashboard_fanout.js
+          - chat_polling_contention.js
+          - unpaginated_lists.js
+          - file_upload_download.js
+          - quiz_proxy_timeout.js
+          - spike_stress_soak.js
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-audit:
+    name: Web Bundle Performance Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build learnify-web & run web_bundle_audit.py
+        run: |
+          cd learnify-web && npm ci && npm run build && cd ..
+          python Learnify/testing/performance/scripts/web_bundle_audit.py \
+            --dist learnify-web/dist \
+            --output Learnify/testing/performance/reports/ci/web_bundle_audit.json
+
+      - name: Upload bundle audit artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnify-bundle-audit-reports
+          path: Learnify/testing/performance/reports/ci/
+          retention-days: 14
+
+  k6-staging:
+    name: Guarded k6 Staging Load Test
+    if: inputs.mode == 'k6-staging'
+    runs-on: ubuntu-latest
+    env:
+      PERF_TARGET_ENV: staging
+      PERF_BASE_URL: ${{ secrets.LEARNIFY_STAGING_BASE_URL }}
+      PERF_ALLOW_WRITES: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate staging target secret is configured
+        run: |
+          if [ -z "$PERF_BASE_URL" ]; then
+            echo "ERROR: LEARNIFY_STAGING_BASE_URL secret is not configured."
+            exit 1
+          fi
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run guarded k6 scenario
+        run: python3 Learnify/testing/performance/scripts/run_perf_guard.py --scenario "${{ inputs.scenario }}"
+
+      - name: Evaluate SLA thresholds & publish summary
+        run: |
+          python3 Learnify/testing/performance/scripts/parse_k6_summary.py
+          echo "## Learnify k6 Staging Performance Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Scenario: \`${{ inputs.scenario }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Target Env: \`staging\` (writes disabled)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload k6 performance reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnify-k6-reports
+          path: Learnify/testing/performance/reports/
+          retention-days: 14
