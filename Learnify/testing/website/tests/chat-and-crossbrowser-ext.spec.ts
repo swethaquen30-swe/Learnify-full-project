@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '../config/fixtures';
 
-const LEARNIFY_WEB_ROOT = path.resolve(__dirname, '..', '..', '..', 'learnify-web');
+const ROOT_WEB = path.resolve(__dirname, '..', '..', '..', '..', 'learnify-web');
+const LEGACY_WEB = path.resolve(__dirname, '..', '..', '..', 'learnify-web');
+const LEARNIFY_WEB_ROOT = fs.existsSync(ROOT_WEB) ? ROOT_WEB : LEGACY_WEB;
 
 test.describe('Community Chat Extended (WEB-279..WEB-292)', () => {
   test('WEB-279: Staff /staff/messages pre-validates Staff profile before polling', async ({ page, seedSession, blockUnsafeWrites }) => {
