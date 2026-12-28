@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="quiz_levels">
+        <item>Easy</item>
+        <item>Medium</item>
+        <item>Hard</item>
+    </string-array>
+    <string-array name="dates_array">
+        <item>2024-05-21</item>
+        <item>2024-05-20</item>
+        <item>2024-05-19</item>
+    </string-array>
+    <string-array name="classes_array">
+        <item>All Classes</item>
+        <item>Grade 10 - Section A</item>
+        <item>Grade 10 - Section B</item>
+        <item>Grade 11 - Section A</item>
+    </string-array>
+</resources>

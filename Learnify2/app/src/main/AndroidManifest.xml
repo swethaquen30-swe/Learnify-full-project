@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Required for network calls -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true"
+       android:networkSecurityConfig="@xml/network_security_config"
+       android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Learnify"
+        tools:targetApi="31">
+        <activity
+            android:name=".NotificationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ForgotPasswordActivity"
+            android:exported="false" />
+        <activity
+            android:name=".StudentDashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminDashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".StaffDashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SplashActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MyClassesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudyMaterialsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudentCommunityActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudentProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="com.example.learnify.AiQuizActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="com.example.learnify.QuizPlayerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ManageUsersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FeeManagementActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".EventsHolidaysActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AnnouncementsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AddEventActivity"
+            android:exported="false" />
+        <activity
+            android:name=".StaffAttendanceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UploadMaterialActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CommunityChatActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StaffProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StaffNotificationActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ScoreActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SubscriptionActivity"
+            android:exported="false" />
+
+    </application>
+
+</manifest>

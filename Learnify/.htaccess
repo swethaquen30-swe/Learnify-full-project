@@ -1,0 +1,24 @@
+# Phase 1 Critical Security Hardening — Learnify Root Webroot (Apache 2.4)
+# Preserves all legitimate PHP API endpoints, learnify-web/, and PDF downloads.
+# Note: testing/ retains its own protective testing/.htaccess.
+
+Options -Indexes
+ServerSignature Off
+
+# Block direct HTTP access to .git metadata and debug_archive/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^\.git(/|$) - [F,L,NC]
+    RewriteRule ^debug_archive(/|$) - [F,L,NC]
+</IfModule>
+
+# Block sensitive files, logs, workspace files, SQL dumps, backups, and env files
+<FilesMatch "(?i)(\.env.*|\.sql|\.bak|\.log|payload\.json|Learnify\.code-workspace|composer\.(json|lock)|^\.git.*|^(update_admin_password|list_users|db_check|test_add_user|migrate_plain_passwords)\.php)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

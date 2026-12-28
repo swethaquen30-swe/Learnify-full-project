@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="golden_primary">#D4AF37</color>
+    <color name="golden_dark_active">#C79B2E</color>
+    <color name="muted_text">#7A6F8F</color>
+    <color name="primary_heading">#3A2C57</color>
+</resources>

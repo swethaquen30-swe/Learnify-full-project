@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App.Material.BottomNavigationView.Staff" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/golden_primary</item>
+        <item name="itemIconTint">@color/bottom_nav_item_color_staff</item>
+        <item name="itemTextColor">@color/bottom_nav_item_color_staff</item>
+        <item name="itemActiveIndicatorStyle">@style/App.Material.BottomNavigationView.ActiveIndicator.Staff</item>
+    </style>
+
+    <style name="App.Material.BottomNavigationView.ActiveIndicator.Staff" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/golden_dark_active</item>
+    </style>
+</resources>

@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">Learnify</string>
+    <string name="back_button_description">Back</string>
+    <string name="profile_title">Profile</string>
+    <string name="settings_button_description">Settings</string>
+    <string name="staff_name_placeholder">Dr. Priya Mehta</string>
+    <string name="staff_details_placeholder">Staff ID: LM-045 | Head of Science Dept.</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="email_id">Email ID</string>
+    <string name="staff_email_placeholder">priya.mehta@learnify.edu</string>
+    <string name="class_section">Class &amp; Section</string>
+    <string name="class_section_placeholder">Grade 10 - Section A</string>
+    <string name="subject_department">Subject/Department</string>
+    <string name="subject_placeholder">Physics</string>
+    <string name="date_of_joining">Date of Joining</string>
+    <string name="date_of_joining_placeholder">August 15, 2018</string>
+    <string name="is_class_teacher">Is Class Teacher?</string>
+    <string name="is_class_teacher_placeholder">Yes</string>
+    <string name="phone">Phone</string>
+    <string name="phone_placeholder">+91 98765 43210</string>
+    <string name="address">Address</string>
+    <string name="address_placeholder">123, Science Lane, Knowledge City</string>
+
+    <string-array name="roles_array">
+        <item>Admin</item>
+        <item>Student</item>
+        <item>Staff</item>
+    </string-array>
+
+    <string-array name="gender_array">
+        <item>Select Gender</item>
+        <item>Male</item>
+        <item>Female</item>
+    </string-array>
+
+    <string-array name="student_groups_array">
+        <item>Select Group</item>
+        <item>Biology</item>
+        <item>Computer Science</item>
+        <item>Commerce</item>
+        <item>Maths</item>
+    </string-array>
+
+    <string-array name="announcement_audience_array">
+        <item>All (Staff &amp; Students)</item>
+        <item>Students</item>
+        <item>Staff</item>
+    </string-array>
+
+    <string-array name="add_user_roles_array">
+        <item>Student</item>
+        <item>Staff</item>
+    </string-array>
+
+</resources>

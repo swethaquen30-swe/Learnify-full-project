@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gold_premium">#FFD700</color>
+    <color name="gold_text_primary">#FFFFFF</color>
+    <color name="gold_text_secondary">#B2FFFFFF</color> <!-- 70% white -->
+</resources>

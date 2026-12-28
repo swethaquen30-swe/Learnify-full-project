@@ -1,7 +1,3 @@
-# Separate nested Git repositories (kept untouched locally)
-Learnify/
-Learnify2/
-
-# OS / editor artifacts
+﻿# OS / editor artifacts
 .DS_Store
 Thumbs.db

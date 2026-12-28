@@ -1,0 +1,20 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Learnify" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Customize your light theme here. -->
+        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    </style>
+
+    <style name="Theme.Learnify" parent="Base.Theme.Learnify" />
+    <style name="QuizOptionRadioButton" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_quiz_option</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:textColor">@color/quiz_option_text_color</item>
+        <item name="android:button">@null</item> <!-- Hide the default radio button icon -->
+        <item name="android:drawablePadding">12dp</item>
+    </style>
+
+
+</resources>
