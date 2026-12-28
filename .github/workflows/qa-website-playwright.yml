@@ -1,13 +1,11 @@
 name: Learnify QA - Website Playwright (Safe Mock Mode)
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [ main ]
   pull_request:
     branches: [ main ]
-    paths:
-      - 'learnify-web/**'
-      - 'Learnify/testing/website/**'
-      - '.github/workflows/qa-website-playwright.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

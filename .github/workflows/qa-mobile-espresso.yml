@@ -1,12 +1,10 @@
 name: Learnify QA - Mobile Android Build, Audit & Espresso
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
     branches: [ main ]
-    paths:
-      - 'Learnify2/**'
-      - 'Learnify/testing/mobile/**'
-      - '.github/workflows/qa-mobile-espresso.yml'
   workflow_dispatch:
     inputs:
       run_emulator:

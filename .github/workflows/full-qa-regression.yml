@@ -1,6 +1,10 @@
 name: Full Regression & Master QA Report (1,200 Tests)
 
 on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       note:

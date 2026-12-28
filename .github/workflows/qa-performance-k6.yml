@@ -1,6 +1,10 @@
 name: Learnify QA - Performance Bundle Audit & k6 (Manual Staging)
 
 on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       mode:
@@ -63,7 +67,7 @@ jobs:
 
   k6-staging:
     name: Guarded k6 Staging Load Test
-    if: inputs.mode == 'k6-staging'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'k6-staging'
     runs-on: ubuntu-latest
     env:
       PERF_TARGET_ENV: staging
